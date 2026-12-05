@@ -25,6 +25,10 @@ import cl.duoc.fotomotion.ui.problemas.PantallaProblemas
 import cl.duoc.fotomotion.ui.problemas.ProblemasViewModel
 import cl.duoc.fotomotion.ui.cultivos.PantallaCultivos
 import cl.duoc.fotomotion.ui.cultivos.CultivosViewModel
+import cl.duoc.fotomotion.ui.perfil.PantallaPerfil
+import cl.duoc.fotomotion.ui.perfil.PerfilViewModel
+import cl.duoc.fotomotion.ui.usuarios.PantallaUsuarios
+import cl.duoc.fotomotion.ui.usuarios.UsuariosViewModel
 
 // Punto de entrada de la interfaz: crea los ViewModels, decide la pantalla según la sesión y arma las barras.
 @Composable
@@ -47,6 +51,13 @@ fun RecorridoHuerto() {
     // Se lee la ruta actual del navegador (no la de la composición) para no moverse al girar la pantalla.
     LaunchedEffect(cuentaActual) {
         alertasViewModel.mostrarPara(cuentaActual)
+        // Al iniciar sesión se piden los datos al servidor para ver lo más reciente.
+        if (cuentaActual != null) {
+            sectoresViewModel.actualizar()
+            cultivosViewModel.actualizar()
+            tareasViewModel.actualizar()
+            problemasViewModel.actualizar()
+        }
         val rutaActual = navegador.currentDestination?.route
         if (cuentaActual != null && rutaActual == RutasHuerto.ACCESO) {
             navegador.navigate(RutasHuerto.INICIO) { popUpTo(RutasHuerto.ACCESO) { inclusive = true } }
@@ -58,6 +69,13 @@ fun RecorridoHuerto() {
     Scaffold(
         topBar = {
             BarraSuperiorHuerto(rutaVisible, cuentaActual, alertasUiState.cantidad,
+                alActualizar = {
+                    // Trae lo último de los microservicios (cambios hechos por otros usuarios).
+                    sectoresViewModel.actualizar()
+                    cultivosViewModel.actualizar()
+                    tareasViewModel.actualizar()
+                    problemasViewModel.actualizar()
+                },
                 alAbrirAlertas = { navegador.navigate(RutasHuerto.ALERTAS) { launchSingleTop = true } },
                 alSalir = {
                     // Cerrar sesión deja todos los formularios vacíos para el siguiente usuario.
@@ -96,6 +114,17 @@ fun RecorridoHuerto() {
             composable(RutasHuerto.PROBLEMAS) { cuentaActual?.let { cuenta -> PantallaProblemas(problemasViewModel, cuenta) } }
             composable(RutasHuerto.LECTURAS) { if (cuentaActual != null) PantallaLecturas(lecturasViewModel) }
             composable(RutasHuerto.ALERTAS) { if (cuentaActual != null) PantallaAlertas(alertasViewModel) }
+            composable(RutasHuerto.PERFIL) {
+                val perfilViewModel: PerfilViewModel = viewModel(factory = FabricaViewModels.fabrica)
+                cuentaActual?.let { cuenta -> PantallaPerfil(perfilViewModel, cuenta, accesoViewModel::actualizarCuenta) }
+            }
+            composable(RutasHuerto.USUARIOS) {
+                val usuariosViewModel: UsuariosViewModel = viewModel(factory = FabricaViewModels.fabrica)
+                // Solo el administrador puede abrir esta pantalla.
+                cuentaActual?.takeIf { cuenta -> cuenta.perfil.puedeGestionarUsuarios }?.let { cuenta ->
+                    PantallaUsuarios(usuariosViewModel, cuenta)
+                }
+            }
         }
     }
 }

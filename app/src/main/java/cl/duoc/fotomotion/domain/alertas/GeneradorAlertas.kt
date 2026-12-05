@@ -46,7 +46,8 @@ object GeneradorAlertas {
             alertas += Alerta(TipoAlerta.PROBLEMA_PENDIENTE,
                 problema.tipo.etiqueta, problema.descripcion)
         }
-        return alertas.sortedBy { alerta -> alerta.tipo.ordinal }
+        // Ordenadas por tipo (primero las más urgentes), manteniendo el orden dentro de cada tipo.
+        return TipoAlerta.entries.flatMap { tipo -> alertas.filter { alerta -> alerta.tipo == tipo } }
     }
 
     // Siguiente día de riego contando desde la siembra según la frecuencia; null si faltan datos.

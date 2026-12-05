@@ -14,6 +14,7 @@ coil = "3.3.0"
 navigationCompose = "2.8.5"
 kover = "0.9.11"
 coroutinesTest = "1.10.2"
+retrofit = "2.11.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -41,6 +42,9 @@ androidx-compose-icons = { module = "androidx.compose.material:material-icons-co
 androidx-compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+# Retrofit: consumo de los microservicios propios y de la API externa de clima
+retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
+retrofit-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

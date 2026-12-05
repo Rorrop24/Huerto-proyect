@@ -9,6 +9,8 @@ object RutasHuerto {
     const val PROBLEMAS = "problemas"
     const val LECTURAS = "lecturas"
     const val ALERTAS = "alertas"
+    const val PERFIL = "perfil"
+    const val USUARIOS = "usuarios"
 
     // Destinos de la barra inferior, en orden. Lecturas y recordatorios se abren desde el inicio o la campana.
     val menu = listOf(INICIO, SECTORES, CULTIVOS, TAREAS, PROBLEMAS)

@@ -157,4 +157,20 @@ class SectoresViewModelTest {
         viewModel.eliminarSector(dao.sectores.value.first())
         assertTrue(dao.sectores.value.isEmpty())
     }
+
+    @Test
+    fun alActualizarSinConexionSeSiguenViendoLosDatosDelTelefono() = runTest {
+        dao.sinConexion = true
+        viewModel.actualizar()
+        assertEquals("Sin conexión: se muestran los datos guardados en el teléfono.", viewModel.uiState.value.aviso)
+        dao.sinConexion = false
+        dao.fallar = true
+        viewModel.actualizar()
+        assertEquals("No se pudieron actualizar los datos del servidor.", viewModel.uiState.value.aviso)
+        dao.fallar = false
+        dao.cancelar = true
+        viewModel.actualizar()
+        dao.cancelar = false
+        viewModel.actualizar()
+    }
 }

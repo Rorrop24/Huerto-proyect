@@ -67,9 +67,6 @@ fun Tarea.estaAtrasada(hoy: LocalDate): Boolean {
     return fecha.isBefore(hoy)
 }
 
-// El docente ve todas las tareas; cada estudiante solo las que tiene asignadas.
-fun List<Tarea>.visiblesPara(cuenta: Cuenta?): List<Tarea> = when {
-    cuenta == null -> emptyList()
-    cuenta.esDocente -> this
-    else -> filter { tarea -> tarea.responsableId == cuenta.codigo }
-}
+// Cada rol decide qué tareas ve (polimorfismo: ver PerfilUsuario.tareasVisibles).
+// Sin sesión no se ve ninguna.
+fun List<Tarea>.visiblesPara(cuenta: Cuenta?): List<Tarea> = cuenta?.perfil?.tareasVisibles(this) ?: emptyList()

@@ -1,5 +1,7 @@
 package cl.duoc.fotomotion.ui.problemas
 
+import cl.duoc.fotomotion.domain.error.mensajeAlSincronizar
+import cl.duoc.fotomotion.domain.error.mensajePara
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.fotomotion.data.repository.RepositorioHuerto
@@ -34,6 +36,19 @@ class ProblemasViewModel(private val repositorio: RepositorioHuerto) : ViewModel
         viewModelScope.launch {
             repositorio.leerCultivos().collect { cultivosRecibidos ->
                 _uiState.value = _uiState.value.copy(cultivos = cultivosRecibidos)
+            }
+        }
+        actualizar()
+    }
+
+    // Pide los datos al microservicio y los guarda en Room. Sin conexión se siguen viendo los datos del teléfono.
+    fun actualizar() {
+        viewModelScope.launch {
+            try {
+                repositorio.sincronizarProblemas()
+            } catch (problema: Exception) {
+                if (problema is CancellationException) throw problema
+                informar(problema.mensajeAlSincronizar())
             }
         }
     }
@@ -95,7 +110,7 @@ class ProblemasViewModel(private val repositorio: RepositorioHuerto) : ViewModel
                 informar("Problema reportado. El docente lo revisará.")
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar("No se pudo reportar el problema.")
+                informar(problema.mensajePara("No se pudo reportar el problema."))
             } finally { _uiState.value = _uiState.value.copy(guardando = false) }
         }
     }
@@ -117,26 +132,23 @@ class ProblemasViewModel(private val repositorio: RepositorioHuerto) : ViewModel
 
     fun guardarSeguimiento(cuentaResponsable: Cuenta) {
         val formulario = _uiState.value
-        if (!cuentaResponsable.esDocente || formulario.guardando) return
+        if (!cuentaResponsable.perfil.puedeAtenderProblemas || formulario.guardando) return
         val problemaElegido = formulario.problemaEnSeguimiento ?: return
         val problemaComentario = ValidadorProblemas.validarSeguimiento(formulario.textoSeguimiento)
         if (problemaComentario.isNotEmpty()) {
             _uiState.value = formulario.copy(errorSeguimiento = problemaComentario)
             return
         }
-        // La fecha de atención se registra la primera vez que el problema queda atendido o cerrado.
-        val fechaCierre = if (formulario.estadoSeguimiento.resuelto)
-            problemaElegido.fechaCierre ?: LocalDateTime.now().withNano(0).toString() else null
         _uiState.value = formulario.copy(guardando = true)
         viewModelScope.launch {
             try {
-                repositorio.actualizarProblema(problemaElegido.copy(estado = formulario.estadoSeguimiento,
-                    comentarioDocente = formulario.textoSeguimiento.trim().ifBlank { null }, fechaCierre = fechaCierre))
+                // El microservicio registra la fecha de atención la primera vez que el problema queda resuelto.
+                repositorio.darSeguimiento(problemaElegido, formulario.estadoSeguimiento, formulario.textoSeguimiento.trim())
                 cancelarSeguimiento()
                 informar("Seguimiento guardado.")
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar("No se pudo guardar el seguimiento.")
+                informar(problema.mensajePara("No se pudo guardar el seguimiento."))
             } finally { _uiState.value = _uiState.value.copy(guardando = false) }
         }
     }

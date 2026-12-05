@@ -37,10 +37,12 @@ class SeguridadYTareasTest {
     }
 
     @Test
-    fun hayUnDocenteYTresEstudiantesDeDemostracion() {
+    fun hayUnaCuentaDemoPorCadaRolYTresEstudiantes() {
+        assertEquals(1, CuentasDemo.lista.count { cuenta -> cuenta.rol == TipoCuenta.ADMINISTRADOR })
         assertEquals(1, CuentasDemo.lista.count { cuenta -> cuenta.rol == TipoCuenta.DOCENTE })
         assertEquals(3, CuentasDemo.lista.count { cuenta -> cuenta.rol == TipoCuenta.ALUMNO })
-        assertEquals(4, CuentasDemo.lista.map { cuenta -> cuenta.correo }.distinct().size)
+        assertEquals(1, CuentasDemo.lista.count { cuenta -> cuenta.rol == TipoCuenta.ENCARGADO })
+        assertEquals(6, CuentasDemo.lista.map { cuenta -> cuenta.correo }.distinct().size)
         assertEquals("USR-001", CuentasDemo.lista.first().codigo)
     }
 

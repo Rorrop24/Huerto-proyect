@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PantallaProblemas(viewModel: ProblemasViewModel, cuentaActual: Cuenta) {
     val uiState by viewModel.uiState.collectAsState()
-    val permiteSeguimiento = cuentaActual.esDocente
+    val permiteSeguimiento = cuentaActual.perfil.puedeAtenderProblemas
     val posicionLista = rememberLazyListState()
     val accionesPantalla = rememberCoroutineScope()
 

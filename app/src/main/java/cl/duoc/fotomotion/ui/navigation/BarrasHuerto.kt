@@ -12,9 +12,13 @@ import cl.duoc.fotomotion.domain.model.Cuenta
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BarraSuperiorHuerto(rutaVisible: String, cuentaActual: Cuenta?, cantidadAlertas: Int,
-    alAbrirAlertas: () -> Unit, alSalir: () -> Unit) {
+    alActualizar: () -> Unit, alAbrirAlertas: () -> Unit, alSalir: () -> Unit) {
     TopAppBar(title = { Text(tituloDePantalla(rutaVisible, cuentaActual)) }, actions = {
         if (cuentaActual != null) {
+            // Vuelve a pedir los datos a los microservicios (los cambios de otros usuarios).
+            IconButton(onClick = alActualizar) {
+                Icon(Icons.Default.Refresh, contentDescription = "Actualizar desde el servidor")
+            }
             IconButton(onClick = alAbrirAlertas) {
                 BadgedBox(badge = { if (cantidadAlertas > 0) Badge { Text("$cantidadAlertas") } }) {
                     Icon(Icons.Default.Notifications, contentDescription = "Recordatorios")
@@ -41,10 +45,12 @@ fun BarraInferiorHuerto(rutaVisible: String, alNavegar: (String) -> Unit) {
 private fun tituloDePantalla(ruta: String, cuentaActual: Cuenta?): String = when (ruta) {
     RutasHuerto.SECTORES -> "Sectores del huerto"
     RutasHuerto.CULTIVOS -> "Cultivos del huerto"
-    RutasHuerto.TAREAS -> if (cuentaActual?.esDocente == true) "Tareas del huerto" else "Mis tareas"
+    RutasHuerto.TAREAS -> if (cuentaActual?.perfil?.puedeGestionarTareas == true) "Tareas del huerto" else "Mis tareas"
     RutasHuerto.PROBLEMAS -> "Problemas del huerto"
-    RutasHuerto.LECTURAS -> "Lecturas de ejemplo"
+    RutasHuerto.LECTURAS -> "Clima y lecturas"
     RutasHuerto.ALERTAS -> "Recordatorios"
+    RutasHuerto.PERFIL -> "Mi perfil"
+    RutasHuerto.USUARIOS -> "Usuarios"
     else -> "Huerto Escolar"
 }
 

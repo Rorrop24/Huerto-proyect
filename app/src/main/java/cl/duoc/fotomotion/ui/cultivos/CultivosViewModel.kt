@@ -1,5 +1,7 @@
 package cl.duoc.fotomotion.ui.cultivos
 
+import cl.duoc.fotomotion.domain.error.mensajeAlSincronizar
+import cl.duoc.fotomotion.domain.error.mensajePara
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.fotomotion.data.repository.RepositorioHuerto
@@ -27,6 +29,19 @@ class CultivosViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
         viewModelScope.launch {
             repositorio.leerSectores().collect { sectoresRecibidos ->
                 _uiState.value = _uiState.value.copy(sectores = sectoresRecibidos)
+            }
+        }
+        actualizar()
+    }
+
+    // Pide los datos al microservicio y los guarda en Room. Sin conexión se siguen viendo los datos del teléfono.
+    fun actualizar() {
+        viewModelScope.launch {
+            try {
+                repositorio.sincronizarCultivos()
+            } catch (problema: Exception) {
+                if (problema is CancellationException) throw problema
+                informar(problema.mensajeAlSincronizar())
             }
         }
     }
@@ -58,7 +73,7 @@ class CultivosViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
 
     fun guardarCultivo(cuentaResponsable: Cuenta) {
         val formulario = _uiState.value
-        if (!cuentaResponsable.esDocente || formulario.guardando) return
+        if (!cuentaResponsable.perfil.puedeGestionarCultivos || formulario.guardando) return
         val errores = ValidadorCultivos.validar(formulario.textoNombre, formulario.sectorElegido, formulario.sectores,
             formulario.textoFechaSiembra, formulario.textoFechaTrasplante, formulario.textoFechaCosecha, formulario.textoRiego)
         _uiState.value = formulario.copy(errorNombre = errores.nombre, errorSector = errores.sector,
@@ -82,7 +97,7 @@ class CultivosViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
                 informar("Cultivo guardado.")
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar("No se pudo guardar el cultivo.")
+                informar(problema.mensajePara("No se pudo guardar el cultivo."))
             } finally {
                 _uiState.value = _uiState.value.copy(guardando = false)
             }
@@ -108,7 +123,7 @@ class CultivosViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
                 informar(if (seBorro) "Cultivo eliminado." else "Primero elimina las tareas de este cultivo.")
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar("No se pudo eliminar el cultivo.")
+                informar(problema.mensajePara("No se pudo eliminar el cultivo."))
             }
         }
     }

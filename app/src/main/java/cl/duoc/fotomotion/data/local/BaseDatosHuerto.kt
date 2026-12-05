@@ -16,7 +16,7 @@ import cl.duoc.fotomotion.domain.model.Usuario
 import cl.duoc.fotomotion.domain.seguridad.CifradorContrasenas
 
 @Database(entities = [Sector::class, Cultivo::class, Tarea::class, Problema::class, Usuario::class],
-    version = 3, exportSchema = true)
+    version = 4, exportSchema = true)
 @TypeConverters(ConvertidoresHuerto::class)
 abstract class BaseDatosHuerto : RoomDatabase() {
     abstract fun huertoDao(): HuertoDao
@@ -45,6 +45,14 @@ abstract class BaseDatosHuerto : RoomDatabase() {
             }
         }
 
+        // Versión 4: agrega las cuentas de demostración del administrador y del encargado de mantenimiento
+        // (las tablas no cambian; los roles nuevos se guardan como texto en la columna "rol").
+        val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                sembrarCuentasDemo(db)
+            }
+        }
+
         // En una instalación nueva Room crea las tablas y después se agregan las cuentas de demostración.
         private val alCrearBase = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -67,7 +75,7 @@ abstract class BaseDatosHuerto : RoomDatabase() {
                     contextoAplicacion.applicationContext,
                     BaseDatosHuerto::class.java,
                     "huerto_db.db"
-                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3).addCallback(alCrearBase).build()
+                ).addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4).addCallback(alCrearBase).build()
                 baseAbierta = baseCreada
                 baseCreada
             }

@@ -125,7 +125,10 @@ class TareasViewModelTest {
         viewModel.revisarEntrega(entregada, aceptarTrabajo = false, cuentaResponsable = Datos.docente)
         assertEquals(EstadoTarea.RECHAZADA, tareaGuardada().estado)
         assertEquals("Tarea devuelta al estudiante.", viewModel.uiState.value.aviso)
+        assertEquals("Revisa el trabajo y envía otra evidencia.", tareaGuardada().comentarioDocente)
 
+        // El estudiante vuelve a entregar y esta vez el docente la aprueba.
+        dao.tareas.value = listOf(entregada)
         viewModel.revisarEntrega(entregada, aceptarTrabajo = true, cuentaResponsable = Datos.docente)
         assertEquals(EstadoTarea.VALIDADA, tareaGuardada().estado)
         assertEquals("USR-001", tareaGuardada().validadorId)
@@ -209,5 +212,21 @@ class TareasViewModelTest {
         viewModel.eliminarTarea(dao.tareas.value.first())
         assertEquals("", viewModel.uiState.value.aviso)
         assertFalse(viewModel.uiState.value.guardando)
+    }
+
+    @Test
+    fun alActualizarSinConexionSeSiguenViendoLosDatosDelTelefono() = runTest {
+        dao.sinConexion = true
+        viewModel.actualizar()
+        assertEquals("Sin conexión: se muestran los datos guardados en el teléfono.", viewModel.uiState.value.aviso)
+        dao.sinConexion = false
+        dao.fallar = true
+        viewModel.actualizar()
+        assertEquals("No se pudieron actualizar los datos del servidor.", viewModel.uiState.value.aviso)
+        dao.fallar = false
+        dao.cancelar = true
+        viewModel.actualizar()
+        dao.cancelar = false
+        viewModel.actualizar()
     }
 }

@@ -13,6 +13,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+// Recorre la app como un usuario real. IMPORTANTE: necesita los dos microservicios encendidos
+// (ms-huerto en el puerto 8080 y ms-usuarios en el 8081) porque guarda los datos en el servidor.
 @RunWith(AndroidJUnit4::class)
 class PruebaFormularios {
     @get:Rule val pantallaPrueba = createAndroidComposeRule<ActividadHuerto>()

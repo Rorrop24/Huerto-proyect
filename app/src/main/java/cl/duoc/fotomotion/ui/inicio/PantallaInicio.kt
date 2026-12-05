@@ -21,17 +21,28 @@ private data class OpcionMenu(val titulo: String, val descripcion: String, val i
 // Pantalla de bienvenida con el menú principal según el rol.
 @Composable
 fun PantallaInicio(cuentaActual: Cuenta, cantidadRecordatorios: Int, alNavegar: (String) -> Unit) {
-    val opciones = listOf(
-        OpcionMenu("Sectores del huerto", if (cuentaActual.esDocente) "Crear y administrar zonas" else "Ver las zonas del huerto",
-            Icons.Default.Place, RutasHuerto.SECTORES),
-        OpcionMenu("Cultivos sembrados", "Fechas de siembra, riego y cosecha", Icons.AutoMirrored.Filled.List, RutasHuerto.CULTIVOS),
-        OpcionMenu(if (cuentaActual.esDocente) "Tareas y revisiones" else "Mis tareas asignadas",
-            if (cuentaActual.esDocente) "Asignar tareas y revisar evidencias" else "Entregar con foto y comentario",
-            Icons.Default.Build, RutasHuerto.TAREAS),
-        OpcionMenu("Problemas reportados", "Avisar o dar seguimiento a problemas", Icons.Default.Warning, RutasHuerto.PROBLEMAS),
-        OpcionMenu("Ver recordatorios", "$cantidadRecordatorios pendientes", Icons.Default.Notifications, RutasHuerto.ALERTAS),
-        OpcionMenu("Lecturas simuladas", "Humedad y temperatura de ejemplo", Icons.Default.Info, RutasHuerto.LECTURAS)
-    )
+    // Cada rol ve un menú distinto según sus permisos (ver PerfilUsuario).
+    val perfil = cuentaActual.perfil
+    val opciones = buildList {
+        add(OpcionMenu("Sectores del huerto",
+            if (perfil.puedeGestionarSectores) "Crear y administrar zonas" else "Ver las zonas del huerto",
+            Icons.Default.Place, RutasHuerto.SECTORES))
+        add(OpcionMenu("Cultivos sembrados", "Fechas de siembra, riego y cosecha", Icons.AutoMirrored.Filled.List, RutasHuerto.CULTIVOS))
+        add(when {
+            perfil.puedeGestionarTareas -> OpcionMenu("Tareas y revisiones", "Asignar tareas y revisar evidencias", Icons.Default.Build, RutasHuerto.TAREAS)
+            perfil.puedeEntregarTareas -> OpcionMenu("Mis tareas asignadas", "Entregar con foto y comentario", Icons.Default.Build, RutasHuerto.TAREAS)
+            else -> OpcionMenu("Tareas de mantenimiento", "Ver el mantenimiento programado", Icons.Default.Build, RutasHuerto.TAREAS)
+        })
+        add(OpcionMenu("Problemas reportados",
+            if (perfil.puedeAtenderProblemas) "Atender y dar seguimiento a problemas" else "Avisar problemas del huerto",
+            Icons.Default.Warning, RutasHuerto.PROBLEMAS))
+        add(OpcionMenu("Ver recordatorios", "$cantidadRecordatorios pendientes", Icons.Default.Notifications, RutasHuerto.ALERTAS))
+        add(OpcionMenu("Clima y lecturas", "Clima real según tu ubicación y lecturas de ejemplo", Icons.Default.Info, RutasHuerto.LECTURAS))
+        add(OpcionMenu("Mi perfil", "Cambiar tu nombre, correo o contraseña", Icons.Default.Person, RutasHuerto.PERFIL))
+        if (perfil.puedeGestionarUsuarios) {
+            add(OpcionMenu("Usuarios", "Ver cuentas, cambiar roles y eliminar", Icons.Default.AccountCircle, RutasHuerto.USUARIOS))
+        }
+    }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("Hola, ${cuentaActual.nombre}", style = MaterialTheme.typography.headlineSmall)
@@ -40,6 +51,8 @@ fun PantallaInicio(cuentaActual: Cuenta, cantidadRecordatorios: Int, alNavegar: 
                 Text("Perfil: ${cuentaActual.tipo.etiqueta}", color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             }
+            Spacer(Modifier.height(4.dp))
+            Text(perfil.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Text("¿Qué quieres hacer hoy?", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

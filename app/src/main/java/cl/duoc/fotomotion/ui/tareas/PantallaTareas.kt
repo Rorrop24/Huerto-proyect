@@ -20,8 +20,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun PantallaTareas(viewModel: TareasViewModel, cuentaActual: Cuenta) {
     val uiState by viewModel.uiState.collectAsState()
-    val esDocente = cuentaActual.esDocente
-    // El docente ve todas las tareas; el estudiante solo las que tiene asignadas.
+    // Lo que se muestra depende de los permisos del rol (ver PerfilUsuario).
+    val perfil = cuentaActual.perfil
+    val gestionaTareas = perfil.puedeGestionarTareas
+    // Cada rol ve sus tareas: el docente todas, el estudiante las suyas, el encargado las de mantenimiento.
     val tareasVisibles = uiState.tareas.visiblesPara(cuentaActual)
     var idPorBorrar by rememberSaveable { mutableStateOf<Int?>(null) }
     val posicionLista = rememberLazyListState()
@@ -31,9 +33,9 @@ fun PantallaTareas(viewModel: TareasViewModel, cuentaActual: Cuenta) {
     LazyColumn(state = posicionLista, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (esDocente) "Tareas registradas" else "Mis tareas", style = MaterialTheme.typography.titleLarge,
+                Text(if (gestionaTareas) "Tareas registradas" else "Mis tareas", style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f))
-                if (esDocente && !uiState.formularioVisible) {
+                if (gestionaTareas && !uiState.formularioVisible) {
                     FilledTonalButton(onClick = viewModel::abrirFormularioNuevo) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
@@ -43,16 +45,16 @@ fun PantallaTareas(viewModel: TareasViewModel, cuentaActual: Cuenta) {
             }
         }
         item { AvisoHuerto(uiState.aviso) }
-        if (esDocente) item { FormularioTarea(uiState, viewModel, cuentaActual) }
-        if (!esDocente) item { FormularioEntrega(uiState, viewModel, cuentaActual) }
+        if (gestionaTareas) item { FormularioTarea(uiState, viewModel, cuentaActual) }
+        if (perfil.puedeEntregarTareas) item { FormularioEntrega(uiState, viewModel, cuentaActual) }
         if (tareasVisibles.isEmpty()) item {
-            Text(if (esDocente) "Todavía no hay tareas. Crea la primera con \"Nueva tarea\"." else "No tienes tareas asignadas.")
+            Text(if (gestionaTareas) "Todavía no hay tareas. Crea la primera con \"Nueva tarea\"." else "No tienes tareas asignadas.")
         }
         items(tareasVisibles, key = { tarea -> tarea.id }) { tarea ->
             val nombreSector = uiState.sectores.find { sector -> sector.id == tarea.sectorId }?.nombre ?: "Sector no disponible"
             val nombreCultivo = uiState.cultivos.find { cultivo -> cultivo.id == tarea.cultivoId }?.nombre
             val nombreEstudiante = uiState.estudiantes.find { cuenta -> cuenta.codigo == tarea.responsableId }?.nombre ?: "Sin asignar"
-            TarjetaTarea(tarea, nombreSector, nombreCultivo, nombreEstudiante, esDocente, habilitado = !uiState.guardando,
+            TarjetaTarea(tarea, nombreSector, nombreCultivo, nombreEstudiante, perfil, habilitado = !uiState.guardando,
                 alRealizar = {
                     viewModel.iniciarEntrega(tarea)
                     subirAlInicio()

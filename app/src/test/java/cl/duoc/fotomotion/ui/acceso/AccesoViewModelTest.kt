@@ -1,5 +1,6 @@
 package cl.duoc.fotomotion.ui.acceso
 
+import cl.duoc.fotomotion.domain.model.Cuenta
 import kotlinx.coroutines.CompletableDeferred
 import cl.duoc.fotomotion.domain.model.TipoCuenta
 import cl.duoc.fotomotion.prueba.HuertoDaoEnMemoria
@@ -136,5 +137,83 @@ class AccesoViewModelTest {
         assertEquals("", viewModel.uiState.value.aviso)
         assertNull(viewModel.uiState.value.cuentaActiva)
         assertFalse(viewModel.uiState.value.procesando)
+    }
+
+    @Test
+    fun recuperaLaContrasenaEnDosPasos() = runTest {
+        viewModel.cambiarModo(ModoAcceso.RECUPERAR)
+        viewModel.solicitarCodigo()
+        assertEquals("Escribe tu correo.", viewModel.uiState.value.errorCorreo)
+
+        viewModel.escribirCorreo("nadie@huerto.cl")
+        viewModel.solicitarCodigo()
+        assertEquals("No hay una cuenta con ese correo.", viewModel.uiState.value.aviso)
+        assertFalse(viewModel.uiState.value.codigoEnviado)
+
+        viewModel.escribirCorreo("sofia@huerto.cl")
+        viewModel.solicitarCodigo()
+        assertTrue(viewModel.uiState.value.codigoEnviado)
+        assertTrue(viewModel.uiState.value.aviso.contains("123456"))
+
+        // Paso 2: validaciones del formulario.
+        viewModel.restablecerContrasena()
+        assertEquals("Escribe el código que recibiste.", viewModel.uiState.value.errorCodigo)
+        viewModel.escribirCodigo("12")
+        viewModel.escribirContrasena("Nueva2026")
+        viewModel.escribirConfirmacion("Nueva2026")
+        viewModel.restablecerContrasena()
+        assertEquals("El código tiene 6 dígitos.", viewModel.uiState.value.errorCodigo)
+
+        viewModel.escribirCodigo("654321")
+        viewModel.restablecerContrasena()
+        assertEquals("El código no es válido o ya venció.", viewModel.uiState.value.aviso)
+
+        viewModel.escribirCodigo("123456")
+        viewModel.restablecerContrasena()
+        val estado = viewModel.uiState.value
+        assertEquals(ModoAcceso.INGRESAR, estado.modo)
+        assertEquals("sofia@huerto.cl", estado.textoCorreo)
+        assertEquals("Contraseña actualizada. Ya puedes iniciar sesión.", estado.aviso)
+
+        viewModel.escribirContrasena("Nueva2026")
+        viewModel.ingresar()
+        assertEquals("USR-003", viewModel.uiState.value.cuentaActiva?.codigo)
+    }
+
+    @Test
+    fun sinServidorNiCopiaLocalSeAvisaQueNoHayConexion() = runTest {
+        dao.sinConexion = true
+        viewModel.escribirCorreo("nuevo@huerto.cl")
+        viewModel.escribirContrasena("Nuevo2026")
+        viewModel.ingresar()
+        assertEquals("Sin conexión con el servidor. Revisa que los microservicios estén encendidos.", viewModel.uiState.value.aviso)
+        viewModel.cambiarModo(ModoAcceso.RECUPERAR)
+        viewModel.escribirCorreo("mateo@huerto.cl")
+        viewModel.solicitarCodigo()
+        assertFalse(viewModel.uiState.value.procesando)
+        viewModel.solicitarCodigo()
+    }
+
+    @Test
+    fun tocarDosVecesEnviarCodigoSoloLoPideUnaVez() = runTest {
+        viewModel.cambiarModo(ModoAcceso.RECUPERAR)
+        viewModel.escribirCorreo("mateo@huerto.cl")
+        dao.pausa = CompletableDeferred()
+        viewModel.solicitarCodigo()
+        viewModel.solicitarCodigo()
+        viewModel.restablecerContrasena()
+        dao.pausa?.complete(Unit)
+        assertTrue(viewModel.uiState.value.codigoEnviado)
+    }
+
+    @Test
+    fun elPerfilActualizaLaCuentaSoloConSesionIniciada() = runTest {
+        viewModel.actualizarCuenta(Cuenta("USR-001", "Otro", TipoCuenta.DOCENTE))
+        assertNull(viewModel.uiState.value.cuentaActiva)
+        viewModel.escribirCorreo("docente@huerto.cl")
+        viewModel.escribirContrasena("Docente2026")
+        viewModel.ingresar()
+        viewModel.actualizarCuenta(Cuenta("USR-001", "Carlos Silva", TipoCuenta.DOCENTE, "docente@huerto.cl"))
+        assertEquals("Carlos Silva", viewModel.uiState.value.cuentaActiva?.nombre)
     }
 }

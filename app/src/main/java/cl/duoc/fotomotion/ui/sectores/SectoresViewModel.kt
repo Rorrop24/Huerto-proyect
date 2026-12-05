@@ -1,5 +1,7 @@
 package cl.duoc.fotomotion.ui.sectores
 
+import cl.duoc.fotomotion.domain.error.mensajeAlSincronizar
+import cl.duoc.fotomotion.domain.error.mensajePara
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.fotomotion.data.repository.RepositorioHuerto
@@ -25,6 +27,19 @@ class SectoresViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
                 _uiState.value = _uiState.value.copy(sectores = sectoresRecibidos)
             }
         }
+        actualizar()
+    }
+
+    // Pide los datos al microservicio y los guarda en Room. Sin conexión se siguen viendo los datos del teléfono.
+    fun actualizar() {
+        viewModelScope.launch {
+            try {
+                repositorio.sincronizarSectores()
+            } catch (problema: Exception) {
+                if (problema is CancellationException) throw problema
+                informar(problema.mensajeAlSincronizar())
+            }
+        }
     }
 
     // Un registro nuevo siempre empieza con el formulario vacío.
@@ -43,7 +58,7 @@ class SectoresViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
 
     fun guardarSector(cuentaResponsable: Cuenta) {
         val formulario = _uiState.value
-        if (!cuentaResponsable.esDocente || formulario.guardando) return
+        if (!cuentaResponsable.perfil.puedeGestionarSectores || formulario.guardando) return
         val errores = ValidadorSectores.validar(formulario.textoNombre, formulario.textoUbicacion)
         _uiState.value = formulario.copy(errorNombre = errores.nombre, errorUbicacion = errores.ubicacion)
         if (!errores.esValido) return
@@ -62,7 +77,7 @@ class SectoresViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
                 // Se conservan los datos escritos para que el usuario pueda corregirlos.
-                informar("No se pudo guardar el sector.")
+                informar(problema.mensajePara("No se pudo guardar el sector."))
             } finally {
                 _uiState.value = _uiState.value.copy(guardando = false)
             }
@@ -88,7 +103,7 @@ class SectoresViewModel(private val repositorio: RepositorioHuerto) : ViewModel(
                 informar(if (seBorro) "Sector eliminado." else "Primero elimina los cultivos y tareas de este sector.")
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar("No se pudo eliminar el sector.")
+                informar(problema.mensajePara("No se pudo eliminar el sector."))
             }
         }
     }

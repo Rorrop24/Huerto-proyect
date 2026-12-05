@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PantallaCultivos(viewModel: CultivosViewModel, cuentaActual: Cuenta) {
     val uiState by viewModel.uiState.collectAsState()
-    val permiteCambios = cuentaActual.esDocente
+    val permiteCambios = cuentaActual.perfil.puedeGestionarCultivos
     var idPorBorrar by rememberSaveable { mutableStateOf<Int?>(null) }
     val posicionLista = rememberLazyListState()
     val accionesPantalla = rememberCoroutineScope()

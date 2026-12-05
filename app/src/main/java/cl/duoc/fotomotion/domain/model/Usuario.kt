@@ -14,7 +14,7 @@ data class Usuario(
 ) {
     // El código "USR-001" es el que se guarda en tareas y reportes como responsable o autor.
     // Es una función (no una propiedad) para que Room no la confunda con una columna.
-    fun aCuenta() = Cuenta(codigoParaId(id), nombre, rol)
+    fun aCuenta() = Cuenta(codigoParaId(id), nombre, rol, correo)
 
     companion object {
         fun codigoParaId(id: Int) = "USR-" + id.toString().padStart(3, '0')

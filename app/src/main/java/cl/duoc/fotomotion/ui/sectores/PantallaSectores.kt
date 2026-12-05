@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PantallaSectores(viewModel: SectoresViewModel, cuentaActual: Cuenta) {
     val uiState by viewModel.uiState.collectAsState()
-    val permiteCambios = cuentaActual.esDocente
+    val permiteCambios = cuentaActual.perfil.puedeGestionarSectores
     // Se guarda solo el id para que el diálogo siga abierto si se gira la pantalla.
     var idPorBorrar by rememberSaveable { mutableStateOf<Int?>(null) }
     val posicionLista = rememberLazyListState()

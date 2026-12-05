@@ -15,14 +15,26 @@ android {
         applicationId = "cl.duoc.fotomotion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Firma del APK de release con el almacén de claves del equipo (app/huerto-escolar.jks).
+    // Generar el APK firmado: .\gradlew.bat :app:assembleRelease  ->  app/build/outputs/apk/release/app-release.apk
+    signingConfigs {
+        create("release") {
+            storeFile = file("huerto-escolar.jks")
+            storePassword = "HuertoEscolar2026"
+            keyAlias = "huerto-escolar"
+            keyPassword = "HuertoEscolar2026"
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -60,6 +72,10 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.androidx.navigation.compose)
 
+    // Retrofit + Gson: microservicios propios (ms-huerto, ms-usuarios) y API externa (Open-Meteo)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -83,6 +99,7 @@ kover {
                 classes(
                     "cl.duoc.fotomotion.domain.*",
                     "cl.duoc.fotomotion.data.repository.*",
+                    "cl.duoc.fotomotion.data.remote.MapeadoresApi*",
                     "cl.duoc.fotomotion.data.local.ConvertidoresHuerto",
                     "cl.duoc.fotomotion.ui.*ViewModel*"
                 )

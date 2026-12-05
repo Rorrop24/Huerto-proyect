@@ -1,5 +1,7 @@
 package cl.duoc.fotomotion.ui.tareas
 
+import cl.duoc.fotomotion.domain.error.mensajeAlSincronizar
+import cl.duoc.fotomotion.domain.error.mensajePara
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.fotomotion.data.repository.RepositorioCuentas
@@ -15,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 // Recibe los repositorios desde afuera: en la app los entrega FabricaViewModels y en las pruebas unos con datos en memoria.
 // Usa RepositorioCuentas solo para listar a los estudiantes a los que se asignan tareas.
@@ -38,6 +39,20 @@ class TareasViewModel(
         }
         viewModelScope.launch {
             repositorioCuentas.leerEstudiantes().collect { recibidos -> _uiState.value = _uiState.value.copy(estudiantes = recibidos) }
+        }
+        actualizar()
+    }
+
+    // Pide los datos al microservicio y los guarda en Room. Sin conexión se siguen viendo los datos del teléfono.
+    fun actualizar() {
+        viewModelScope.launch {
+            try {
+                repositorio.sincronizarTareas()
+                repositorioCuentas.sincronizarUsuarios()
+            } catch (problema: Exception) {
+                if (problema is CancellationException) throw problema
+                informar(problema.mensajeAlSincronizar())
+            }
         }
     }
 
@@ -72,7 +87,7 @@ class TareasViewModel(
 
     fun guardarTarea(cuentaResponsable: Cuenta) {
         val formulario = _uiState.value
-        if (!cuentaResponsable.esDocente || formulario.guardando) return
+        if (!cuentaResponsable.perfil.puedeGestionarTareas || formulario.guardando) return
         val errores = ValidadorTareas.validarTarea(formulario.textoDescripcion, formulario.textoFecha, formulario.sectorElegido,
             formulario.sectores, formulario.cultivoElegido, formulario.cultivos,
             formulario.estudianteAsignado, formulario.estudiantes)
@@ -121,7 +136,7 @@ class TareasViewModel(
     fun entregarTarea(cuentaResponsable: Cuenta) {
         val formulario = _uiState.value
         val tareaElegida = formulario.tareaEnEntrega ?: return
-        if (cuentaResponsable.esDocente || formulario.guardando) return
+        if (!cuentaResponsable.perfil.puedeEntregarTareas || formulario.guardando) return
         // Regla de negocio: solo el estudiante asignado entrega, y solo si la tarea está pendiente o fue rechazada.
         if (tareaElegida.responsableId != cuentaResponsable.codigo) {
             informar("Solo el estudiante asignado puede entregar esta tarea.")
@@ -134,23 +149,21 @@ class TareasViewModel(
         val errores = ValidadorTareas.validarEntrega(formulario.direccionFoto, formulario.textoComentario)
         _uiState.value = formulario.copy(errorFoto = errores.foto, errorComentario = errores.comentario)
         if (!errores.esValido) return
-        val entregada = tareaElegida.copy(estado = EstadoTarea.PENDIENTE_DE_VALIDACION,
-            fotografia = formulario.direccionFoto, comentarioEstudiante = formulario.textoComentario.trim(),
-            fechaEntrega = LocalDateTime.now().withNano(0).toString(), comentarioDocente = null, fechaValidacion = null, validadorId = null)
         guardar(mensajeExito = "Evidencia enviada al docente.", mensajeError = "No se pudo enviar la evidencia. Intenta nuevamente.",
-            limpiarAlTerminar = true) { repositorio.actualizarTarea(entregada) }
+            limpiarAlTerminar = true) {
+            repositorio.entregarTarea(tareaElegida, formulario.direccionFoto, formulario.textoComentario.trim(), cuentaResponsable.codigo)
+        }
     }
 
     // ---------- Revisión del docente ----------
     fun revisarEntrega(registroElegido: Tarea, aceptarTrabajo: Boolean, cuentaResponsable: Cuenta) {
-        if (!cuentaResponsable.esDocente || _uiState.value.guardando) return
+        if (!cuentaResponsable.perfil.puedeRevisarEntregas || _uiState.value.guardando) return
         if (registroElegido.estado != EstadoTarea.PENDIENTE_DE_VALIDACION) return
-        val revisada = registroElegido.copy(
-            estado = if (aceptarTrabajo) EstadoTarea.VALIDADA else EstadoTarea.RECHAZADA,
-            comentarioDocente = if (aceptarTrabajo) "Trabajo aprobado." else "Revisa el trabajo y envía otra evidencia.",
-            validadorId = cuentaResponsable.codigo, fechaValidacion = LocalDateTime.now().withNano(0).toString())
+        val comentario = if (aceptarTrabajo) "Trabajo aprobado." else "Revisa el trabajo y envía otra evidencia."
         guardar(mensajeExito = if (aceptarTrabajo) "Tarea aprobada." else "Tarea devuelta al estudiante.",
-            mensajeError = "No se pudo revisar la tarea.", limpiarAlTerminar = false) { repositorio.actualizarTarea(revisada) }
+            mensajeError = "No se pudo revisar la tarea.", limpiarAlTerminar = false) {
+            repositorio.revisarTarea(registroElegido, aceptarTrabajo, comentario, cuentaResponsable.codigo)
+        }
     }
 
     fun eliminarTarea(registroElegido: Tarea) {
@@ -161,7 +174,7 @@ class TareasViewModel(
                 informar("Tarea eliminada.")
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar("No se pudo eliminar la tarea.")
+                informar(problema.mensajePara("No se pudo eliminar la tarea."))
             }
         }
     }
@@ -176,7 +189,7 @@ class TareasViewModel(
                 informar(mensajeExito)
             } catch (problema: Exception) {
                 if (problema is CancellationException) throw problema
-                informar(mensajeError)
+                informar(problema.mensajePara(mensajeError))
             } finally { _uiState.value = _uiState.value.copy(guardando = false) }
         }
     }
