@@ -80,8 +80,9 @@ class AccesoViewModelTest {
     }
 
     @Test
-    fun lasCuentasDemoCompletanElFormulario() = runTest {
-        viewModel.usarCuentaDemo(viewModel.cuentasDemo[2])
+    fun unaCuentaDeEstudianteIngresaYSale() = runTest {
+        viewModel.escribirCorreo("sofia@huerto.cl")
+        viewModel.escribirContrasena("Sofia2026")
         assertEquals("sofia@huerto.cl", viewModel.uiState.value.textoCorreo)
         viewModel.ingresar()
         assertEquals("Estudiante Sofía Muñoz", viewModel.uiState.value.cuentaActiva?.nombre)

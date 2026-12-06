@@ -126,7 +126,7 @@ Abrir la carpeta raíz en Android Studio, sincronizar Gradle y ejecutar `app` en
 - Desde el emulador, el PC es `10.0.2.2`. Si cambias un puerto del backend (`server.port`), cámbialo también en `app/src/main/java/cl/duoc/fotomotion/data/remote/ConfiguracionApi.kt`.
 - En un teléfono real, reemplaza `10.0.2.2` por la IP del PC (mismo WiFi).
 
-### Cuentas de demostración
+### Credenciales de prueba
 
 | Rol | Correo | Contraseña |
 |---|---|---|

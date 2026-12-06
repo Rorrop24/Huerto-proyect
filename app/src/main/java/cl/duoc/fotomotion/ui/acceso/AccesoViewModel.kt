@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import cl.duoc.fotomotion.data.repository.RepositorioCuentas
 import cl.duoc.fotomotion.domain.error.mensajePara
 import cl.duoc.fotomotion.domain.model.Cuenta
-import cl.duoc.fotomotion.domain.model.CuentaDemo
-import cl.duoc.fotomotion.domain.model.CuentasDemo
 import cl.duoc.fotomotion.domain.validation.ValidadorAcceso
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +17,6 @@ class AccesoViewModel(private val repositorioCuentas: RepositorioCuentas) : View
     private val _uiState = MutableStateFlow(AccesoUiState())
     val uiState: StateFlow<AccesoUiState> = _uiState.asStateFlow()
 
-    val cuentasDemo: List<CuentaDemo> = CuentasDemo.lista
-
     fun cambiarModo(modoNuevo: ModoAcceso) {
         // Al cambiar entre ingresar y registrarse el formulario parte vacío.
         _uiState.value = AccesoUiState(modo = modoNuevo)
@@ -30,11 +26,6 @@ class AccesoViewModel(private val repositorioCuentas: RepositorioCuentas) : View
     fun escribirContrasena(texto: String) { _uiState.value = _uiState.value.copy(textoContrasena = texto, errorContrasena = "", aviso = "") }
     fun escribirConfirmacion(texto: String) { _uiState.value = _uiState.value.copy(textoConfirmacion = texto, errorConfirmacion = "") }
     fun escribirCodigo(texto: String) { _uiState.value = _uiState.value.copy(textoCodigo = texto, errorCodigo = "") }
-
-    // Completa el formulario con una cuenta de demostración para la presentación.
-    fun usarCuentaDemo(cuenta: CuentaDemo) {
-        _uiState.value = AccesoUiState(textoCorreo = cuenta.correo, textoContrasena = cuenta.contrasena)
-    }
 
     fun ingresar() {
         val formulario = _uiState.value

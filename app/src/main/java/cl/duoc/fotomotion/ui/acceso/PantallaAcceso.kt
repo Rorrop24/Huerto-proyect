@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -68,24 +67,6 @@ fun PantallaAcceso(viewModel: AccesoViewModel) {
                             TextButton(onClick = { viewModel.cambiarModo(ModoAcceso.RECUPERAR) }, enabled = habilitado) {
                                 Text("¿Olvidaste tu contraseña?")
                             }
-                        }
-                    }
-                }
-            }
-        }
-        if (uiState.modo == ModoAcceso.INGRESAR) item {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Cuentas de demostración", style = MaterialTheme.typography.titleMedium)
-                    Text("Datos ficticios para probar la app.", style = MaterialTheme.typography.bodySmall)
-                    viewModel.cuentasDemo.forEach { cuenta ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(cuenta.nombre, style = MaterialTheme.typography.bodyMedium)
-                                Text("${cuenta.correo} · ${cuenta.contrasena}", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            TextButton(onClick = { viewModel.usarCuentaDemo(cuenta) }, enabled = habilitado) { Text("Usar") }
                         }
                     }
                 }
